@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>阅读 · 人生图书馆</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/account.css">
+  <link rel="stylesheet" href="/assets/library.css">
+  <link rel="stylesheet" href="/assets/floating-chat.css">
+  <script src="/assets/account.js" type="module"></script>
+  <script src="/assets/library.js" type="module"></script>
+  <script src="/assets/floating-chat.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="人生图书馆，返回封面"><span class="brand-mark" aria-hidden="true">书</span><div><strong>人生图书馆</strong><small>把阅读写成自己的思考</small></div></a>
+    <nav aria-label="主导航"><a href="/workspace#capture">记录</a><a href="/workspace#explore">思想熔炉</a><a href="/workspace#assistant">阅读助手</a><a href="/workspace#claims">我的观点</a><a href="/recommendations">书籍推荐</a><a href="/bookshelf" aria-current="page">我的书架</a></nav>
+    <a class="docs" href="/docs">API 文档 ↗</a>
+    <div data-account-slot><button class="account-button" type="button">登录</button></div>
+  </header>
+  <main class="library-page reader-page" id="reader">
+    <a class="reader-back" href="/bookshelf">← 返回我的书架</a>
+    <h1 id="reader-title">正在打开书籍…</h1>
+    <p class="library-muted" id="reader-author"></p>
+    <div class="reader-actions" id="reader-actions" hidden>
+      <a class="button primary" id="reader-note">写阅读卡片</a>
+      <a class="button secondary" id="reader-download">下载原文件</a>
+      <a class="button secondary" id="reader-open-pdf" target="_blank" rel="noopener">在新窗口打开 PDF</a>
+    </div>
+    <p class="library-message" id="reader-status" role="status"></p>
+    <div id="pdf-reader" hidden>
+      <iframe title="PDF 阅读器" id="pdf-frame"></iframe>
+      <p class="library-muted">若浏览器未嵌入 PDF 阅读器，可在新窗口打开或下载原文件。</p>
+    </div>
+    <section id="text-reader" class="reader-paper" aria-labelledby="reader-section-title" hidden>
+      <div class="reader-controls">
+        <label>章节<select id="reader-section"></select></label>
+        <div><button class="button secondary" type="button" id="reader-prev">上一节</button>
+        <button class="button secondary" type="button" id="reader-next">下一节</button></div>
+      </div>
+      <h2 id="reader-section-title" tabindex="-1"></h2>
+      <div id="reader-text" class="reader-text" aria-live="polite"></div>
+    </section>
+  </main>
+</body>
+</html>

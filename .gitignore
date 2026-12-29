@@ -1,0 +1,28 @@
+# Local environments and caches
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+.pytest_cache/
+**/.pytest_cache/
+*.py[cod]
+*.egg-info/
+
+# Local data, secrets, and logs
+.env
+**/.env
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# Unrelated downloaded archives and projects
+maimemo-export-main.zip
+maimemo-export-main/
+WordsRecitation/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

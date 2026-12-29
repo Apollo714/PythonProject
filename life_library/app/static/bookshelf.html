@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的书架 · 人生图书馆</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/account.css">
+  <link rel="stylesheet" href="/assets/library.css">
+  <link rel="stylesheet" href="/assets/floating-chat.css">
+  <script src="/assets/account.js" type="module"></script>
+  <script src="/assets/library.js" type="module"></script>
+  <script src="/assets/floating-chat.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="人生图书馆，返回封面"><span class="brand-mark" aria-hidden="true">书</span><div><strong>人生图书馆</strong><small>把阅读写成自己的思考</small></div></a>
+    <nav aria-label="主导航"><a href="/workspace#capture">记录</a><a href="/workspace#explore">思想熔炉</a><a href="/workspace#assistant">阅读助手</a><a href="/workspace#claims">我的观点</a><a href="/recommendations">书籍推荐</a><a href="/bookshelf" aria-current="page">我的书架</a></nav>
+    <a class="docs" href="/docs">API 文档 ↗</a>
+    <div data-account-slot><button class="account-button" type="button">登录</button></div>
+  </header>
+  <main class="library-page">
+    <p class="eyebrow">个人馆藏 / 我的书架</p>
+    <h1>把自己的书带进来。</h1>
+    <p class="library-lede">导入你已有的电子书，在浏览器阅读，并为这本书写阅读卡片。</p>
+    <div class="library-layout">
+      <form class="library-panel" id="upload-books">
+        <h2>导入书籍</h2>
+        <p class="library-muted">支持 PDF、无加密 EPUB、TXT 和 Markdown，可一次选择多本。单个文件不超过 25 MB。</p>
+        <label>选择本地文件<input id="book-files" name="files" type="file" accept=".pdf,.epub,.txt,.md,.markdown" multiple required></label>
+        <details>
+          <summary>填写书名和作者（可选，单本导入时可用）</summary>
+          <label>书名<input name="title" maxlength="300" placeholder="留空时使用书内信息或文件名"></label>
+          <label>作者<input name="creator" maxlength="300" placeholder="留空时使用书内信息"></label>
+        </details>
+        <button class="button primary" id="upload-submit" type="submit">导入到书架</button>
+        <p id="upload-status" class="library-message" role="status"></p>
+        <ul id="upload-results" class="import-results" aria-label="导入结果"></ul>
+      </form>
+      <section aria-labelledby="local-books-heading">
+        <div class="library-section-head"><h2 id="local-books-heading">已导入书籍</h2><span id="local-book-count" class="library-muted" aria-live="polite"></span></div>
+        <div id="local-books" class="local-books" aria-live="polite"><p class="library-empty">正在加载书架…</p></div>
+      </section>
+    </div>
+  </main>
+  <footer><span>人生图书馆 · 本地版</span><span>书籍文件保存在当前本地书库。</span></footer>
+</body>
+</html>

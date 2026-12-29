@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>书籍推荐 · 人生图书馆</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/account.css">
+  <link rel="stylesheet" href="/assets/recommendations.css">
+  <link rel="stylesheet" href="/assets/floating-chat.css">
+  <script src="/assets/recommendations.js" type="module"></script>
+  <script src="/assets/account.js" type="module"></script>
+  <script src="/assets/floating-chat.js" type="module"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="人生图书馆，返回封面"><span class="brand-mark" aria-hidden="true">书</span><div><strong>人生图书馆</strong><small>把阅读写成自己的思考</small></div></a>
+    <nav aria-label="主导航"><a href="/workspace#capture">记录</a><a href="/workspace#explore">思想熔炉</a><a href="/workspace#assistant">阅读助手</a><a href="/workspace#claims">我的观点</a><a href="/recommendations" aria-current="page">书籍推荐</a><a href="/bookshelf">我的书架</a></nav>
+    <a class="docs" href="/docs">API 文档 ↗</a>
+    <div data-account-slot><button class="account-button" type="button">登录</button></div>
+  </header>
+  <main class="book-page">
+    <div class="book-intro">
+      <div>
+        <p class="eyebrow">探索阅读 / 书籍推荐</p>
+        <h1>找到下一本<span>想读的书。</span></h1>
+        <p class="book-lede">从覆盖 48 个方向的 1000 本书目中，按类型、书名或作者找到下一本。</p>
+      </div>
+      <aside class="book-guide"><strong>推荐会随你调整</strong><p id="book-guide-copy">你选择的阅读类别、阅读卡片和反馈，会影响书单顺序。</p><button class="interest-edit" type="button" data-interest-open>调整阅读类别 →</button></aside>
+    </div>
+    <div class="book-toolbar" id="book-toolbar" hidden>
+      <div class="book-tabs" role="group" aria-label="书单范围">
+        <button type="button" data-shelf="discover" aria-pressed="true">为你推荐 <span aria-hidden="true"></span></button>
+        <button type="button" data-shelf="saved" aria-pressed="false">已收藏 <span aria-hidden="true"></span></button>
+        <button type="button" data-shelf="liked" aria-pressed="false">已喜欢 <span aria-hidden="true"></span></button>
+        <button type="button" data-shelf="dismissed" aria-pressed="false">不感兴趣 <span aria-hidden="true"></span></button>
+      </div>
+      <div class="book-tools">
+        <label class="book-search-label">搜索<input id="book-search" type="search" maxlength="80" placeholder="书名、作者或类型"></label>
+        <label class="book-theme-label">类型<select id="book-theme"><option value="">全部类型</option></select></label>
+      </div>
+    </div>
+    <p id="book-count" class="book-count" role="status"></p>
+    <div id="book-grid" class="book-grid" aria-busy="true">
+      <div class="book-state" role="status"><strong>正在准备书单…</strong><noscript><p>请启用 JavaScript 查看和保存推荐偏好。</p></noscript></div>
+    </div>
+    <div id="book-notice" class="book-notice" hidden>
+      <span id="book-notice-text" role="status"></span><button id="book-undo" type="button" hidden>撤销</button>
+    </div>
+  </main>
+  <footer><span>人生图书馆 · 本地个人版</span><span>你的偏好保存在本机。</span></footer>
+  <dialog id="book-edition" class="book-edition" aria-labelledby="book-edition-title">
+    <form method="dialog" class="book-edition-close">
+      <button type="submit" autofocus aria-label="关闭版本详情">×</button>
+    </form>
+    <div id="book-edition-content"></div>
+    <div class="book-edition-actions">
+      <a id="book-edition-source" class="button secondary" target="_blank" rel="noopener noreferrer">查看书目来源 ↗</a>
+      <button id="book-edition-copy" class="button primary" type="button">复制 ISBN</button>
+      <span id="book-edition-status" class="book-edition-status" role="status"></span>
+    </div>
+  </dialog>
+</body>
+</html>
