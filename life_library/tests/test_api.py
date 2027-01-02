@@ -59,6 +59,9 @@ def test_home_serves_web_app(client):
     assert "人生图书馆" in response.text
     assert "/assets/home.js" in response.text
     assert client.get("/assets/home.js").status_code == 200
+    background = client.get("/assets/backgrounds/reading-room-wall.webp")
+    assert background.status_code == 200
+    assert background.headers["content-type"].startswith("image/webp")
     assert response.headers["cache-control"] == "no-store"
 
 

@@ -40,6 +40,8 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 需要重新匹配或补抓真实封面时，可运行 `python scripts/fetch_covers.py`。脚本会优先从豆瓣读书和当当网核对书名、作者，下载封面到 `app/static/covers/online/` 并更新 `app/data/cover_manifest.tsv`；已经缓存的封面会跳过。
 
+首页、工作台、推荐页与书架头部的低对比背景图由本地真实封面合成，位于 `app/static/backgrounds/`；需要重新生成时可运行 `python scripts/build_backgrounds.py`（需要 Pillow）。
+
 点击书籍封面或书名可查看推荐的简体中文版，包括出版社、出版时间、译者和可复制的 ISBN。封面缩略图按 ISBN 保存在 `app/static/covers/`，浏览书单无需外网。版本来自公开书目中的常见译本，“推荐版本”不代表实时销量或库存排名。
 
 1. `POST /api/sources` 新建书籍或文章来源。

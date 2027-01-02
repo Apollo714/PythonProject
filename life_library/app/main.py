@@ -62,6 +62,7 @@ app.include_router(books_router)
 app.include_router(intelligence_router)
 STATIC_DIR = Path(__file__).parent / "static"
 app.mount("/assets/covers", StaticFiles(directory=STATIC_DIR / "covers"), name="book-covers")
+app.mount("/assets/backgrounds", StaticFiles(directory=STATIC_DIR / "backgrounds"), name="page-backgrounds")
 
 
 @app.middleware("http")

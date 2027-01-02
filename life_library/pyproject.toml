@@ -14,13 +14,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10"]
+dev = ["pytest>=8,<10", "Pillow>=11,<14"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["static/*", "static/covers/*.jpg", "static/covers/online/*", "data/*.tsv"]
+app = ["static/*", "static/covers/*.jpg", "static/covers/online/*", "static/backgrounds/*", "data/*.tsv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
