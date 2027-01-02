@@ -346,9 +346,151 @@ textarea { resize: vertical; }
 /* Home: the reading desk and cover catalogue */
 
 .cover {
+  position: relative;
   width: 100%;
   max-width: none;
   padding: 0;
+}
+
+.desk-frame {
+  position: absolute;
+  inset: 16px 20px 18px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.frame-corner {
+  position: absolute;
+  width: 58px;
+  height: 58px;
+  opacity: .52;
+  animation: frame-draw .58s var(--ease) both;
+}
+
+.frame-corner::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  opacity: .46;
+}
+
+.frame-corner.is-top-left {
+  top: 0;
+  left: 0;
+  border-top: 2px solid var(--evidence);
+  border-left: 2px solid var(--evidence);
+  transform-origin: top left;
+  animation-delay: 80ms;
+}
+
+.frame-corner.is-top-left::before {
+  border-top: 1px solid var(--evidence);
+  border-left: 1px solid var(--evidence);
+}
+
+.frame-corner.is-bottom-right {
+  right: 0;
+  bottom: 0;
+  border-right: 2px solid var(--annotation);
+  border-bottom: 2px solid var(--annotation);
+  transform-origin: bottom right;
+  animation-delay: 150ms;
+}
+
+.frame-corner.is-bottom-right::before {
+  border-right: 1px solid var(--annotation);
+  border-bottom: 1px solid var(--annotation);
+}
+
+.crop-mark {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  opacity: .34;
+  animation: frame-mark-in .45s var(--ease) both;
+  animation-delay: 260ms;
+}
+
+.crop-mark::before,
+.crop-mark::after {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+}
+
+.crop-mark::before {
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+}
+
+.crop-mark::after {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+
+.crop-mark.is-top-right {
+  top: 0;
+  right: 68px;
+}
+
+.crop-mark.is-bottom-left {
+  bottom: 0;
+  left: 68px;
+}
+
+.frame-edition {
+  position: absolute;
+  top: 34px;
+  right: 3px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: .12em;
+  opacity: .72;
+  writing-mode: vertical-rl;
+  animation: frame-label-in .5s var(--ease) both;
+  animation-delay: 320ms;
+}
+
+.frame-folio {
+  position: absolute;
+  bottom: 2px;
+  left: 104px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: .1em;
+  opacity: .72;
+  animation: frame-label-in .5s var(--ease) both;
+  animation-delay: 350ms;
+}
+
+.reading-seal {
+  position: absolute;
+  right: 0;
+  bottom: 148px;
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--annotation);
+  border-radius: 3px;
+  color: var(--annotation);
+  background: color-mix(in srgb, var(--annotation-soft) 74%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--paper) 72%, transparent);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  writing-mode: vertical-rl;
+  opacity: .76;
+  transform: rotate(-3deg);
+  animation: seal-settle .48s var(--ease) both;
+  animation-delay: 420ms;
 }
 
 .desk-hero {
@@ -1087,6 +1229,36 @@ footer {
   to { opacity: 1; transform: translateY(var(--spine-drop, 0)) rotate(var(--spine-tilt, 0)); }
 }
 
+@keyframes frame-draw {
+  from { opacity: 0; transform: scale(.72); }
+  to { opacity: .52; transform: scale(1); }
+}
+
+@keyframes frame-mark-in {
+  from { opacity: 0; transform: scale(.6) rotate(-12deg); }
+  to { opacity: .34; transform: scale(1) rotate(0deg); }
+}
+
+@keyframes frame-label-in {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: .72; transform: translateY(0); }
+}
+
+@keyframes seal-settle {
+  from { opacity: 0; transform: translateY(-8px) rotate(-8deg) scale(1.12); }
+  to { opacity: .76; transform: translateY(0) rotate(-3deg) scale(1); }
+}
+
+@media (max-width: 1100px) {
+  .desk-frame { inset: 14px 12px 16px; }
+  .frame-corner { width: 40px; height: 40px; }
+  .frame-corner::before { inset: 6px; }
+  .crop-mark,
+  .frame-edition,
+  .frame-folio,
+  .reading-seal { display: none; }
+}
+
 @media (max-width: 980px) {
   .desk-hero { grid-template-columns: 1fr; min-height: 0; }
   .desk-stage { min-height: 500px; }
@@ -1099,6 +1271,23 @@ footer {
 }
 
 @media (max-width: 700px) {
+  .desk-frame {
+    inset: 10px 12px 14px;
+    z-index: 2;
+  }
+
+  .frame-corner {
+    width: 34px;
+    height: 34px;
+  }
+
+  .frame-corner::before { inset: 5px; }
+  .frame-corner.is-bottom-right { display: none; }
+  .crop-mark,
+  .frame-edition,
+  .frame-folio,
+  .reading-seal { display: none; }
+
   .topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
