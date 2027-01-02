@@ -134,10 +134,11 @@ function updateAssistantIndexText() {
     `${selectedLabel} · ${assistantIndexData.chunks} 个索引片段 · ${assistantIndexData.cards} 张卡片`;
 }
 
-function setAssistantStatus(text, error = false) {
+function setAssistantStatus(text, error = false, loading = false) {
   const field = $("#assistant-status");
   field.textContent = text;
   field.classList.toggle("error", error);
+  field.classList.toggle("is-loading", loading);
 }
 
 async function loadAssistantStatus() {
@@ -290,7 +291,17 @@ $("#assistant-form").addEventListener("submit", (event) => {
   submit.disabled = true;
   modelSelector.disabled = true;
   submit.textContent = "正在检索…";
-  setAssistantStatus("正在当前书库中查找证据并组织回答…");
+  const stages = [
+    "正在检索书架与阅读卡片…",
+    "正在比较证据与引用…",
+    "正在组织页边批注…",
+  ];
+  let stageIndex = 0;
+  setAssistantStatus(stages[0], false, true);
+  const stageTimer = window.setInterval(() => {
+    stageIndex = Math.min(stages.length - 1, stageIndex + 1);
+    setAssistantStatus(stages[stageIndex], false, true);
+  }, 1100);
   run(async () => {
     try {
       const result = await api("/api/agent/ask", {
@@ -307,6 +318,8 @@ $("#assistant-form").addEventListener("submit", (event) => {
       setAssistantStatus("回答已生成。可以继续追问，或点击引用核对原文。");
       await loadAssistantStatus();
     } finally {
+      window.clearInterval(stageTimer);
+      $("#assistant-status").classList.remove("is-loading");
       submit.disabled = false;
       modelSelector.disabled = false;
       submit.textContent = "检索并回答";
@@ -348,6 +361,46 @@ $("#assistant-thread").addEventListener("click", (event) => {
   target.classList.remove("is-targeted");
   requestAnimationFrame(() => target.classList.add("is-targeted"));
 });
+
+function setupWorkspaceModes() {
+  const buttons = [...document.querySelectorAll("[data-workspace-mode]")];
+  if (!buttons.length) return;
+  const sections = Object.fromEntries(
+    buttons.map((button) => [button.dataset.workspaceMode, document.getElementById(button.dataset.workspaceMode)]),
+  );
+
+  function activate(mode, {updateHash = true} = {}) {
+    const selected = sections[mode] ? mode : "capture";
+    buttons.forEach((button) => {
+      const active = button.dataset.workspaceMode === selected;
+      button.setAttribute("aria-selected", String(active));
+      button.tabIndex = active ? 0 : -1;
+    });
+    for (const [key, section] of Object.entries(sections)) {
+      if (section) section.hidden = key !== selected;
+    }
+    document.body.dataset.workspaceMode = selected;
+    if (updateHash && location.hash !== `#${selected}`) {
+      history.replaceState(null, "", `${location.pathname}${location.search}#${selected}`);
+    }
+  }
+
+  buttons.forEach((button, index) => {
+    button.addEventListener("click", () => activate(button.dataset.workspaceMode));
+    button.addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      const direction = event.key === "ArrowRight" ? 1 : -1;
+      const next = buttons[(index + direction + buttons.length) % buttons.length];
+      next.focus();
+      activate(next.dataset.workspaceMode);
+    });
+  });
+  window.addEventListener("hashchange", () => activate(location.hash.slice(1), {updateHash: false}));
+  activate(location.hash.slice(1) || "capture", {updateHash: false});
+}
+
+setupWorkspaceModes();
 
 document.querySelectorAll(".assistant-prompts [data-question]").forEach((button) => {
   button.addEventListener("click", () => {

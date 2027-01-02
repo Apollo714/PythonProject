@@ -3,26 +3,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f5f0">
   <title>人生图书馆</title>
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/account.css">
   <link rel="stylesheet" href="/assets/floating-chat.css">
+  <script src="/assets/home.js" type="module"></script>
   <script src="/assets/account.js" type="module"></script>
   <script src="/assets/floating-chat.js" type="module"></script>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><span class="brand-mark">书</span><div><strong>人生图书馆</strong><small>把阅读写成自己的思考</small></div></div>
-    <nav aria-label="主导航"><a href="/workspace#capture">记录</a><a href="/workspace#explore">思想熔炉</a><a href="/workspace#assistant">阅读助手</a><a href="/workspace#claims">我的观点</a><a href="/recommendations">书籍推荐</a><a href="/bookshelf">我的书架</a></nav>
-    <a class="docs" href="/docs">API 文档 ↗</a>
+    <a class="brand" href="/" aria-label="人生图书馆，返回封面">
+      <span class="brand-mark" aria-hidden="true">书</span>
+      <div><strong>人生图书馆</strong><small>PRIVATE READING ARCHIVE</small></div>
+    </a>
+    <nav aria-label="主导航">
+      <a href="/workspace#capture">记录</a>
+      <a href="/workspace#explore">连接</a>
+      <a href="/workspace#assistant">助手</a>
+      <a href="/workspace#claims">观点</a>
+      <a href="/recommendations">书籍推荐</a>
+      <a href="/bookshelf">我的书架</a>
+    </nav>
+    <a class="docs" href="/docs">API / DOCS ↗</a>
     <div data-account-slot><button class="account-button" type="button">登录</button></div>
   </header>
+
   <main class="cover">
-    <section class="hero">
-      <p class="eyebrow">PERSONAL READING WORKSPACE</p>
-      <h1>让每一次阅读，<br><em>留下自己的声音。</em></h1>
-      <p>保存有出处的片段，写下你的理解，连接不同书中的观点。结论由你确认，每一步都能回到原文。</p>
-      <div class="hero-actions"><a class="button primary" href="/workspace#capture">开始记录 <span aria-hidden="true">→</span></a><a class="button secondary" href="/workspace#explore">探索我的笔记</a></div>
+    <section class="desk-hero" aria-labelledby="home-title">
+      <div class="desk-copy">
+        <p class="eyebrow">PRIVATE READING ROOM · 私人阅览室</p>
+        <h1 id="home-title">把读过的书，<br><em>装订成自己的思想。</em></h1>
+        <p class="desk-lede">从一句让你停住的原文开始，留下出处、疑问和判断。让每次阅读都能回到书页，也能走向新的连接。</p>
+        <div class="hero-actions">
+          <a class="button primary" href="/workspace#capture">开始记录 <span aria-hidden="true">→</span></a>
+          <a class="button secondary" href="/recommendations">翻阅书架</a>
+        </div>
+        <ul class="desk-facts" aria-label="藏书概况">
+          <li><strong>1,000</strong><span>真实书目与封面</span></li>
+          <li><strong>48</strong><span>阅读方向</span></li>
+          <li><strong>LOCAL</strong><span>本地私人藏书</span></li>
+        </ul>
+      </div>
+
+      <div class="desk-stage" aria-label="真实书籍封面组成的书脊带">
+        <div class="ribbon-caption">
+          <span>CATALOGUE / 001—1000</span>
+          <span>REAL COVERS · LOCAL CACHE</span>
+        </div>
+        <div id="home-cover-ribbon" class="cover-ribbon" aria-live="polite"></div>
+        <figure class="reading-slip">
+          <span>页边批注 · 012</span>
+          <blockquote>先把愿意相信的话放慢，再给它找到能够回到的原文。</blockquote>
+          <figcaption>人生图书馆 · 阅读札记</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="home-shelf-band" aria-labelledby="home-shelf-title">
+      <div class="home-shelf-inner">
+        <div class="home-shelf-head">
+          <div>
+            <p class="eyebrow">FROM THE SHELF · 从书架开始</p>
+            <h2 id="home-shelf-title">下一本，想读什么？</h2>
+          </div>
+          <a href="/recommendations">查看完整目录 →</a>
+        </div>
+        <div id="home-cover-wall" class="home-cover-wall" aria-live="polite"></div>
+      </div>
     </section>
   </main>
 </body>

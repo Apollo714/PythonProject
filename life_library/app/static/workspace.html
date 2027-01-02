@@ -14,16 +14,30 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/" aria-label="人生图书馆，返回封面"><span class="brand-mark" aria-hidden="true">书</span><div><strong>人生图书馆</strong><small>把阅读写成自己的思考</small></div></a>
-    <nav aria-label="主导航"><a href="#capture">记录</a><a href="#explore">思想熔炉</a><a href="#assistant">阅读助手</a><a href="#claims">我的观点</a><a href="/recommendations">书籍推荐</a><a href="/bookshelf">我的书架</a></nav>
-    <a class="docs" href="/docs">API 文档 ↗</a>
+    <a class="brand" href="/" aria-label="人生图书馆，返回封面"><span class="brand-mark" aria-hidden="true">书</span><div><strong>人生图书馆</strong><small>PRIVATE READING ARCHIVE</small></div></a>
+    <nav aria-label="主导航"><a href="#capture">记录</a><a href="#explore">连接</a><a href="#assistant">助手</a><a href="#claims">观点</a><a href="/recommendations">书籍推荐</a><a href="/bookshelf">我的书架</a></nav>
+    <a class="docs" href="/docs">API / DOCS ↗</a>
     <div data-account-slot><button class="account-button" type="button">登录</button></div>
   </header>
-  <main>
-    <h1 class="sr-only">阅读工作台</h1>
+  <main class="workspace-page">
+    <header class="workspace-masthead">
+      <div>
+        <p class="eyebrow">WORK DESK · 私人阅览室</p>
+        <h1>阅读工作台</h1>
+      </div>
+      <p>把一处摘录写进卡片，再用问题、证据和判断把它慢慢装订起来。</p>
+    </header>
+    <div class="workspace-mode-bar">
+      <nav class="workspace-modes" role="tablist" aria-label="工作台模式">
+        <button type="button" role="tab" aria-selected="true" aria-controls="capture" data-workspace-mode="capture"><span>01</span>记录</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="explore" data-workspace-mode="explore"><span>02</span>连接</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="assistant" data-workspace-mode="assistant"><span>03</span>助手</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="claims" data-workspace-mode="claims"><span>04</span>观点</button>
+      </nav>
+    </div>
     <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
 
-    <section id="capture" class="section" aria-labelledby="capture-title" tabindex="-1">
+    <section id="capture" class="section workspace-section" role="tabpanel" aria-labelledby="capture-title" tabindex="-1">
       <div class="section-heading"><div><p class="eyebrow">01 · 阅读捕捉</p><h2 id="capture-title">先记下让你停住的一句</h2></div><p>一条完整卡片，包含出处、原文和你自己的回应。</p></div>
       <div class="columns">
         <form id="source-form" class="panel">
@@ -44,14 +58,14 @@
       </div>
     </section>
 
-    <section id="explore" class="section tinted" aria-labelledby="explore-title" tabindex="-1">
+    <section id="explore" class="section workspace-section tinted" role="tabpanel" aria-labelledby="explore-title" tabindex="-1" hidden>
       <div class="section-heading"><div><p class="eyebrow">02 · 思想熔炉</p><h2 id="explore-title">让不同的书开始对话</h2></div><p>按关键词检索，查看每条片段的出处与自己的想法。</p></div>
       <form id="search-form" class="search"><input id="search-query" aria-label="搜索主题或关键词" placeholder="输入一个主题，例如：自由、稳定、冒险" maxlength="200" required><button class="button primary" type="submit">查找关联 →</button></form>
       <p class="hint">结果按来源分组；相似或冲突由你判断，系统不会擅自替你下结论。</p>
       <div id="compare-results" class="result-grid"><div class="empty">输入一个主题，开始连接你的阅读。</div></div>
     </section>
 
-    <section id="assistant" class="section" aria-labelledby="assistant-title" tabindex="-1">
+    <section id="assistant" class="section workspace-section" role="tabpanel" aria-labelledby="assistant-title" tabindex="-1" hidden>
       <div class="section-heading">
         <div><p class="eyebrow">03 · 阅读助手</p><h2 id="assistant-title">问问我的图书馆</h2></div>
         <p>可以检索卡片与电子书正文，也可以给出阅读方向、爱好选书和一般阅读建议。</p>
@@ -92,7 +106,7 @@
       </div>
     </section>
 
-    <section id="claims" class="section" aria-labelledby="claims-title" tabindex="-1">
+    <section id="claims" class="section workspace-section" role="tabpanel" aria-labelledby="claims-title" tabindex="-1" hidden>
       <div class="section-heading"><div><p class="eyebrow">04 · 观点形成</p><h2 id="claims-title">把证据连到你的判断</h2></div><p>选择卡片作为支持或反对证据；确认后才成为正式观点。</p></div>
       <form id="claim-form" class="panel claim-form">
         <label>我的暂定观点<textarea name="statement" required maxlength="5000" rows="2" placeholder="例如：稳定是资源，但不能成为唯一标准"></textarea></label>

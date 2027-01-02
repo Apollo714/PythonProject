@@ -118,6 +118,7 @@ def reader(book_id: int):
 
 @app.get("/assets/{filename}", include_in_schema=False)
 def asset(filename: Literal[
+    "home.js",
     "app.js", "style.css", "recommendations.js", "recommendations.css",
     "account.js", "account.css", "library.js", "library.css", "assistant.css",
     "floating-chat.js", "floating-chat.css",

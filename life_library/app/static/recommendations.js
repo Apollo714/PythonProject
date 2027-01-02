@@ -6,14 +6,16 @@ const shelves = [...document.querySelectorAll("[data-shelf]")];
 const note = $("#book-notice");
 const undoButton = $("#book-undo");
 const editionDialog = $("#book-edition");
+const compactLayout = window.matchMedia("(max-width: 720px)").matches;
+const initialBatch = compactLayout ? 8 : 16;
 const state = {
   books: [],
   shelf: "discover",
   busy: false,
   undo: null,
   noticeTimer: undefined,
-  visible: 60,
-  pageSize: 60,
+  visible: initialBatch,
+  pageSize: initialBatch,
 };
 let editionTrigger;
 
@@ -54,8 +56,10 @@ function booksOn(shelf) {
 function actionButton(book, action, label, pressed, icon = action) {
   const a11y = typeof pressed === "boolean" ? ' aria-pressed="' + pressed + '"' : "";
   return '<button type="button" data-action="' + action + '" aria-label="' +
-    escapeHtml(label + "：" + book.title) + '"' + a11y + (state.busy ? " disabled" : "") +
-    '><svg viewBox="0 0 24 24" aria-hidden="true">' + icons[icon] + "</svg>" + label + "</button>";
+    escapeHtml(label + "：" + book.title) + '" data-tip="' + escapeHtml(label) + '"' + a11y +
+    (state.busy ? " disabled" : "") +
+    '><svg viewBox="0 0 24 24" aria-hidden="true">' + icons[icon] + "</svg>" +
+    '<span class="sr-only">' + escapeHtml(label) + "</span></button>";
 }
 
 function bookCover(book, large = false) {
@@ -73,22 +77,29 @@ function bookCover(book, large = false) {
 
 function bookCard(book, opened) {
   const dismissed = book.reaction === "dismissed";
-  return '<article class="book-card" data-book="' + escapeHtml(book.id) + '">' +
-    '<div class="book-card-heading">' + bookCover(book) + "<div>" +
+  const stamps = [
+    book.reaction === "liked" ? '<span class="book-stamp is-liked">喜欢</span>' : "",
+    book.saved ? '<span class="book-stamp is-saved">收藏</span>' : "",
+  ].join("");
+  const actions = '<div class="book-actions">' +
+    (dismissed ? "" : actionButton(book, "like", "喜欢", book.reaction === "liked")) +
+    actionButton(book, "save", "收藏", book.saved) +
+    actionButton(book, "hide", dismissed ? "恢复推荐" : "不感兴趣", undefined, dismissed ? "restore" : "hide") +
+    "</div>";
+  return '<article class="book-card' + (dismissed ? " is-dismissed" : "") + '" data-book="' +
+    escapeHtml(book.id) + '">' +
+    '<div class="book-card-visual">' + bookCover(book) +
+    '<div class="book-stamps">' + stamps + "</div>" + actions + "</div>" +
+    '<div class="book-card-body">' +
     '<p class="book-card-theme">' + escapeHtml(book.category_label || book.theme) + "</p>" +
     '<h2><button class="book-title" type="button" data-edition aria-haspopup="dialog" aria-label="' +
     escapeHtml("查看《" + book.title + "》的书目信息") + '">' + escapeHtml(book.title) + "</button></h2>" +
     '<p class="book-author">' + escapeHtml(book.author) + "</p>" +
-    '<span class="book-edition-link" aria-hidden="true">查看书目 →</span></div></div>' +
-    '<p class="book-description">' + escapeHtml(book.description) + "</p>" +
-    '<p class="book-reason">推荐理由：' + escapeHtml(book.reason) + "</p>" +
-    '<details class="book-prompt"' + (opened ? " open" : "") + "><summary>读前想一想</summary><p>" +
-    escapeHtml(book.prompt) + "</p></details>" +
-    '<div class="book-actions">' +
-    (dismissed ? "" : actionButton(book, "like", "喜欢", book.reaction === "liked")) +
-    actionButton(book, "save", "收藏", book.saved) +
-    actionButton(book, "hide", dismissed ? "恢复推荐" : "不感兴趣", undefined, dismissed ? "restore" : "hide") +
-    "</div></article>";
+    '<p class="book-reason"><span>推荐</span>' + escapeHtml(book.reason) + "</p>" +
+    '<details class="book-prompt"' + (opened ? " open" : "") + ">" +
+    '<summary>书目与读前思考</summary><p class="book-description">' +
+    escapeHtml(book.description) + "</p><p class=\"book-reflection\">" +
+    escapeHtml(book.prompt) + "</p></details></div></article>";
 }
 
 function showEdition(button) {
