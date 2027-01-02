@@ -4,7 +4,7 @@ const MODEL_STORAGE_KEY = "life-library:selected-model";
 let noticeTimer;
 let assistantConversation = null;
 let assistantModels = [];
-let assistantIndexData = {chunks: 0, cards: 0};
+let assistantIndexData = {chunks: 0, cards: 0, knowledgeEntries: 0};
 
 function notice(message, error = false) {
   const box = $("#notice");
@@ -131,7 +131,8 @@ function updateAssistantIndexText() {
   const selector = $("#assistant-model");
   const selectedLabel = selector.selectedOptions[0]?.textContent || providerLabel("local");
   $("#assistant-index").textContent =
-    `${selectedLabel} · ${assistantIndexData.chunks} 个索引片段 · ${assistantIndexData.cards} 张卡片`;
+    `${selectedLabel} · ${assistantIndexData.knowledgeEntries} 个知识库条目 · ` +
+    `${assistantIndexData.chunks} 个个人索引片段 · ${assistantIndexData.cards} 张卡片`;
 }
 
 function setAssistantStatus(text, error = false, loading = false) {
@@ -144,7 +145,11 @@ function setAssistantStatus(text, error = false, loading = false) {
 async function loadAssistantStatus() {
   try {
     const data = await api("/api/ai/status");
-    assistantIndexData = {chunks: data.chunks, cards: data.cards};
+    assistantIndexData = {
+      chunks: data.chunks,
+      cards: data.cards,
+      knowledgeEntries: data.knowledge_entries || 0,
+    };
     populateAssistantModels(data.models, data.default_model);
     updateAssistantIndexText();
   } catch (error) {
@@ -177,6 +182,8 @@ function renderAssistantRun(run) {
       ? `<a class="text-link" href="/reader/${item.object_id}?section=${item.section_position}">打开原章节</a>`
       : item.kind === "book_idea" && item.url
         ? '<a class="text-link" href="/recommendations">查看书籍推荐</a>'
+        : item.kind === "catalog" && item.url
+          ? '<a class="text-link" href="/recommendations">查看书籍详情</a>'
         : "";
     return `<article class="assistant-evidence" data-citation="${escapeHtml(item.citation)}" id="assistant-evidence-${run.id}-${index}">
       <div class="assistant-evidence-head">
@@ -341,7 +348,11 @@ $("#assistant-reindex").addEventListener("click", () => run(async () => {
   setAssistantStatus("正在重新整理卡片和书籍章节…");
   try {
     const data = await api("/api/ai/index", {method: "POST"});
-    assistantIndexData = {chunks: data.chunks, cards: data.cards};
+    assistantIndexData = {
+      chunks: data.chunks,
+      cards: data.cards,
+      knowledgeEntries: data.knowledge_entries || 0,
+    };
     updateAssistantIndexText();
     setAssistantStatus("索引已重建。");
   } finally {

@@ -128,6 +128,25 @@ def init_db() -> None:
                 chunk_id UNINDEXED,
                 tokenize = 'unicode61'
             );
+            CREATE TABLE IF NOT EXISTS kb_chunks (
+                id INTEGER PRIMARY KEY,
+                item_type TEXT NOT NULL,
+                item_id TEXT NOT NULL,
+                chunk_index INTEGER NOT NULL DEFAULT 0,
+                title TEXT NOT NULL,
+                location TEXT NOT NULL,
+                content TEXT NOT NULL,
+                terms TEXT NOT NULL,
+                vector BLOB NOT NULL,
+                content_hash TEXT NOT NULL,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                UNIQUE(item_type, item_id, chunk_index)
+            );
+            CREATE VIRTUAL TABLE IF NOT EXISTS kb_chunks_fts USING fts5(
+                terms,
+                chunk_id UNINDEXED,
+                tokenize = 'unicode61'
+            );
             CREATE TABLE IF NOT EXISTS agent_runs (
                 id INTEGER PRIMARY KEY,
                 conversation_id TEXT NOT NULL,
@@ -143,6 +162,7 @@ def init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_evidence_card ON evidence(card_id);
             CREATE INDEX IF NOT EXISTS idx_ai_chunks_source ON ai_chunks(source_id);
             CREATE INDEX IF NOT EXISTS idx_ai_chunks_object ON ai_chunks(object_type, object_id);
+            CREATE INDEX IF NOT EXISTS idx_kb_chunks_item ON kb_chunks(item_type, item_id);
             CREATE INDEX IF NOT EXISTS idx_agent_runs_conversation
                 ON agent_runs(conversation_id, id);
             """

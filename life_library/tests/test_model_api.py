@@ -291,7 +291,7 @@ def test_agent_endpoint_uses_selected_model_and_lists_catalog(client, monkeypatc
 
     monkeypatch.setattr(agent_module, "generate", fake_generate)
     response = client.post("/api/agent/ask", json={
-        "question": "自由意志是什么？",
+        "question": "qqzxv 987654",
         "model_id": "local-vllm",
     })
 

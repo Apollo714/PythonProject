@@ -94,15 +94,25 @@ def test_agent_answers_with_valid_citations_and_stores_the_run(client):
     assert stored["evidence"]
 
 
-def test_agent_handles_general_conversation_without_evidence(client):
+def test_agent_uses_catalog_knowledge_base_for_local_answers(client):
     response = client.post("/api/agent/ask", json={"question": "自由意志是什么？"})
+    assert response.status_code == 200
+    run = response.json()
+    assert run["intent"] == "library"
+    assert run["citations"]
+    assert all(item["kind"] == "catalog" for item in run["evidence"])
+    assert "[书目:" in run["answer"]
+    assert run["provider"] == "local"
+
+
+def test_agent_falls_back_when_neither_personal_nor_catalog_evidence_matches(client):
+    response = client.post("/api/agent/ask", json={"question": "qqzxv 987654"})
     assert response.status_code == 200
     run = response.json()
     assert run["citations"] == []
     assert run["evidence"] == []
     assert run["intent"] == "general"
     assert "本地模式" in run["answer"]
-    assert run["provider"] == "local"
 
 
 def test_agent_recommends_books_from_a_hobby(client):
@@ -142,7 +152,11 @@ def test_imported_book_sections_are_indexed_with_section_citations(client):
     assert section["citation"] == f"[章节:{book['id']}:1]"
 
     assert client.delete(f"/api/books/{book['id']}").status_code == 204
-    assert client.get("/api/search/hybrid", params={"q": "山 远行"}).json()["count"] == 0
+    remaining = client.get("/api/search/hybrid", params={"q": "山 远行"}).json()["results"]
+    assert not any(
+        item["kind"] == "section" and item["object_id"] == book["id"]
+        for item in remaining
+    )
     assert client.get("/api/ai/status").json()["books"] == 0
 
 
@@ -152,19 +166,22 @@ def test_agent_index_and_history_are_isolated_per_account(client):
     credentials = {"username": "agent_reader", "password": "test-pass-123"}
     assert client.post("/api/auth/register", json=credentials).status_code == 201
     empty = client.post("/api/agent/ask", json={"question": "自由"}).json()
-    assert empty["evidence"] == []
+    assert all(item["kind"] == "catalog" for item in empty["evidence"])
+    assert all(item["source_title"] != "访客的书" for item in empty["evidence"])
 
     _, own_card = create_card(
         client, "账户的书", "账户里的自由来自承担风险。", "这是账户自己的笔记。"
     )
     own = client.post("/api/agent/ask", json={"question": "自由和风险"}).json()
     assert f"[卡片:{own_card['id']}]" in own["citations"]
-    assert all(item["source_title"] == "账户的书" for item in own["evidence"])
+    assert all(item["source_title"] != "访客的书" for item in own["evidence"])
+    assert any(item["source_title"] == "账户的书" for item in own["evidence"])
 
     assert client.post("/api/auth/logout").status_code == 204
     guest = client.post("/api/agent/ask", json={"question": "自由"}).json()
     assert guest["evidence"]
-    assert all(item["source_title"] == "访客的书" for item in guest["evidence"])
+    assert all(item["source_title"] != "账户的书" for item in guest["evidence"])
+    assert any(item["source_title"] == "访客的书" for item in guest["evidence"])
 
 
 def test_citation_validation_removes_ids_not_in_retrieved_evidence():
@@ -194,6 +211,7 @@ def test_delete_clears_index_and_agent_history(client):
     assert client.delete("/api/data").status_code == 200
     status = client.get("/api/ai/status").json()
     assert status["chunks"] == 0
+    assert status["knowledge_entries"] == 1000
     assert status["conversations"] == 0
     assert client.get(f"/api/agent/runs/{run['id']}").status_code == 404
     assert client.get("/api/export").json()["agent_runs"] == []

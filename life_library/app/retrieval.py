@@ -10,11 +10,21 @@ import unicodedata
 from typing import Any, Iterable
 
 from app.db import connect
+from app.recommendations import (
+    CATALOG,
+    CATEGORY_KEYWORDS,
+    INTEREST_OPTIONS,
+)
 
 VECTOR_DIMENSION = 192
 MAX_CHUNK_CHARS = 1400
 CHUNK_OVERLAP = 180
 RRF_K = 60
+_KNOWLEDGE_EMBEDDING_CACHE: dict[str, tuple[str, bytes]] = {}
+_QUERY_STOP_TOKENS = {
+    "是什么", "什么", "为什么", "怎么", "如何", "哪些", "哪个", "是否",
+    "可以", "请问", "一下", "关于", "我的", "有关", "这个", "那个",
+}
 
 
 def _normalize(text: str) -> str:
@@ -35,10 +45,10 @@ def tokenize(text: str) -> list[str]:
     return tokens
 
 
-def _vectorize(text: str, dimension: int = VECTOR_DIMENSION) -> array:
+def _vectorize_tokens(tokens: Iterable[str], dimension: int = VECTOR_DIMENSION) -> array:
     vector = [0.0] * dimension
     counts: dict[str, int] = {}
-    for token in tokenize(text):
+    for token in tokens:
         counts[token] = counts.get(token, 0) + 1
     for token, count in counts.items():
         digest = hashlib.blake2b(token.encode("utf-8"), digest_size=8).digest()
@@ -49,6 +59,22 @@ def _vectorize(text: str, dimension: int = VECTOR_DIMENSION) -> array:
     if norm:
         vector = [value / norm for value in vector]
     return array("f", vector)
+
+
+def _vectorize(text: str, dimension: int = VECTOR_DIMENSION) -> array:
+    return _vectorize_tokens(tokenize(text), dimension)
+
+
+def _query_tokens(text: str) -> list[str]:
+    normalized = _normalize(text)
+    for phrase in sorted(_QUERY_STOP_TOKENS, key=len, reverse=True):
+        normalized = normalized.replace(phrase, " ")
+    filtered = tokenize(normalized)
+    return filtered or tokenize(text)
+
+
+def _query_vectorize(text: str, dimension: int = VECTOR_DIMENSION) -> array:
+    return _vectorize_tokens(_query_tokens(text), dimension)
 
 
 def _vector_blob(vector: array) -> bytes:
@@ -68,7 +94,7 @@ def _cosine(left: array, right: array) -> float:
 
 
 def _fts_query(query: str) -> str:
-    terms = list(dict.fromkeys(tokenize(query)))[:48]
+    terms = list(dict.fromkeys(_query_tokens(query)))[:48]
     return " OR ".join('"' + term.replace('"', '""') + '"' for term in terms)
 
 
@@ -153,6 +179,32 @@ def _section_documents(db, book_id: int | None = None) -> Iterable[dict[str, Any
         }
 
 
+def _knowledge_documents() -> Iterable[dict[str, Any]]:
+    """Built-in local knowledge: one searchable record for every catalog title."""
+    for book in CATALOG:
+        category_key = book.interest_tags[0]
+        category = INTEREST_OPTIONS[category_key]
+        keywords = list(dict.fromkeys((
+            category["title"],
+            *CATEGORY_KEYWORDS.get(category_key, ()),
+        )))
+        yield {
+            "item_type": "catalog",
+            "item_id": book.id,
+            "title": book.title,
+            "location": f"{book.author} · {category['title']}",
+            "content": (
+                f"《{book.title}》\n"
+                f"作者：{book.author}\n"
+                f"类别：{category['title']} / {category['group_title']}\n"
+                f"主题：{book.theme}\n"
+                f"内容简介：{book.description}\n"
+                f"关联主题：{'、'.join(keywords)}\n"
+                f"读前思考：{book.prompt}"
+            ),
+        }
+
+
 def _document_rows(db) -> Iterable[dict[str, Any]]:
     yield from _card_documents(db)
     yield from _section_documents(db)
@@ -198,6 +250,58 @@ def _insert_documents(db, documents: Iterable[dict[str, Any]]) -> int:
     return indexed
 
 
+def _insert_knowledge_documents(db, documents: Iterable[dict[str, Any]]) -> int:
+    indexed = 0
+    for document in documents:
+        content = document["content"]
+        digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        cached = _KNOWLEDGE_EMBEDDING_CACHE.get(digest)
+        if cached is None:
+            terms = " ".join(tokenize(content))
+            vector = _vector_blob(_vectorize(content))
+            _KNOWLEDGE_EMBEDDING_CACHE[digest] = (terms, vector)
+        else:
+            terms, vector = cached
+        cursor = db.execute("""
+            INSERT INTO kb_chunks (
+                item_type, item_id, chunk_index, title, location,
+                content, terms, vector, content_hash
+            ) VALUES (?, ?, 0, ?, ?, ?, ?, ?, ?)
+        """, (
+            document["item_type"],
+            document["item_id"],
+            document["title"],
+            document["location"],
+            content,
+            terms,
+            vector,
+            digest,
+        ))
+        db.execute(
+            "INSERT INTO kb_chunks_fts(rowid, terms, chunk_id) VALUES (?, ?, ?)",
+            (cursor.lastrowid, terms, cursor.lastrowid),
+        )
+        indexed += 1
+    return indexed
+
+
+def _ensure_knowledge_documents(db) -> int:
+    current = db.execute("SELECT COUNT(*) FROM kb_chunks").fetchone()[0]
+    if current == len(CATALOG):
+        return current
+    db.execute("DELETE FROM kb_chunks_fts")
+    db.execute("DELETE FROM kb_chunks")
+    return _insert_knowledge_documents(db, _knowledge_documents())
+
+
+def ensure_knowledge_index(db=None) -> int:
+    """Ensure the built-in catalog knowledge base exists and matches the catalog."""
+    if db is not None:
+        return _ensure_knowledge_documents(db)
+    with connect() as connection:
+        return _ensure_knowledge_documents(connection)
+
+
 def index_card(card_id: int) -> dict[str, Any]:
     with connect() as db:
         documents = list(_card_documents(db, card_id))
@@ -226,18 +330,24 @@ def rebuild_index() -> dict[str, Any]:
         db.execute("DELETE FROM ai_chunks_fts")
         db.execute("DELETE FROM ai_chunks")
         indexed = _insert_documents(db, documents)
+        db.execute("DELETE FROM kb_chunks_fts")
+        db.execute("DELETE FROM kb_chunks")
+        _insert_knowledge_documents(db, _knowledge_documents())
     return index_status(indexed=indexed)
 
 
 def ensure_index() -> None:
     with connect() as db:
         chunks = db.execute("SELECT COUNT(*) FROM ai_chunks").fetchone()[0]
+        knowledge_chunks = db.execute("SELECT COUNT(*) FROM kb_chunks").fetchone()[0]
         cards = db.execute("SELECT COUNT(*) FROM cards").fetchone()[0]
         sections = db.execute("SELECT COUNT(*) FROM book_sections").fetchone()[0]
         indexed_cards = db.execute(
             "SELECT COUNT(DISTINCT object_id) FROM ai_chunks WHERE object_type = 'card'"
         ).fetchone()[0]
-    if (cards or sections) and (not chunks or indexed_cards < cards):
+    if knowledge_chunks != len(CATALOG) or (
+        (cards or sections) and (not chunks or indexed_cards < cards)
+    ):
         rebuild_index()
 
 
@@ -248,10 +358,14 @@ def index_status(indexed: int | None = None) -> dict[str, Any]:
                 (SELECT COUNT(*) FROM ai_chunks) AS chunks,
                 (SELECT COUNT(DISTINCT object_id) FROM ai_chunks WHERE object_type = 'card') AS cards,
                 (SELECT COUNT(DISTINCT object_id) FROM ai_chunks WHERE object_type = 'section') AS books,
+                (SELECT COUNT(*) FROM kb_chunks) AS knowledge_chunks,
+                (SELECT COUNT(DISTINCT item_id) FROM kb_chunks) AS knowledge_entries,
                 (SELECT COUNT(*) FROM agent_runs) AS conversations,
                 (SELECT MAX(updated_at) FROM ai_chunks) AS indexed_at
         """).fetchone()
     result = dict(counts)
+    result["knowledge_indexed"] = result["knowledge_entries"] == len(CATALOG)
+    result["knowledge_entries"] = len(CATALOG)
     if indexed is not None:
         result["chunks"] = indexed
     return result
@@ -292,14 +406,14 @@ def _rows_for_ids(db, ids: list[int]) -> dict[int, Any]:
     }
 
 
-def hybrid_search(query: str, limit: int = 8, source_id: int | None = None) -> list[dict[str, Any]]:
+def _hybrid_user_search(query: str, limit: int = 8, source_id: int | None = None) -> list[dict[str, Any]]:
     """Search with FTS5 and a local hashed vector, then combine rankings with RRF."""
     query = query.strip()
     if not query:
         return []
     ensure_index()
     limit = max(1, min(limit, 30))
-    query_vector = _vectorize(query)
+    query_vector = _query_vectorize(query)
     fts = _fts_query(query)
     lexical_ids: list[int] = []
     vector_ranks: list[tuple[float, int]] = []
@@ -351,3 +465,98 @@ def hybrid_search(query: str, limit: int = 8, source_id: int | None = None) -> l
         selected = sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:limit]
         rows = _rows_for_ids(db, [chunk_id for chunk_id, _ in selected])
         return [_result(rows[chunk_id], score) for chunk_id, score in selected if chunk_id in rows]
+
+
+def _knowledge_result(row, score: float) -> dict[str, Any]:
+    content = row["content"]
+    excerpt = content if len(content) <= 360 else content[:360].rstrip() + "…"
+    return {
+        "chunk_id": row["id"],
+        "kind": "catalog",
+        "object_id": row["item_id"],
+        "section_position": 0,
+        "source_id": 0,
+        "source_title": row["title"],
+        "title": row["title"],
+        "location": row["location"],
+        "citation": f"[书目:{row['item_id']}]",
+        "content": content,
+        "excerpt": excerpt,
+        "score": round(float(score), 6),
+        "url": "/recommendations",
+    }
+
+
+def _rows_for_knowledge_ids(db, ids: list[int]) -> dict[int, Any]:
+    if not ids:
+        return {}
+    placeholders = ",".join("?" for _ in ids)
+    return {
+        row["id"]: row
+        for row in db.execute(f"SELECT * FROM kb_chunks WHERE id IN ({placeholders})", ids)
+    }
+
+
+def _knowledge_search(query: str, limit: int) -> list[dict[str, Any]]:
+    ensure_knowledge_index()
+    query_vector = _query_vectorize(query)
+    fts = _fts_query(query)
+    lexical_ids: list[int] = []
+    vector_ranks: list[tuple[float, int]] = []
+    with connect() as db:
+        if fts:
+            lexical_ids = [
+                row["chunk_id"]
+                for row in db.execute("""
+                    SELECT f.chunk_id, bm25(kb_chunks_fts) AS rank
+                    FROM kb_chunks_fts AS f
+                    JOIN kb_chunks AS c ON c.id = f.chunk_id
+                    WHERE f.terms MATCH ?
+                    ORDER BY rank LIMIT ?
+                """, (fts, max(limit * 4, 20)))
+            ]
+        if not lexical_ids:
+            lexical_ids = [
+                row["id"]
+                for row in db.execute(
+                    "SELECT id FROM kb_chunks WHERE content LIKE ? ORDER BY id LIMIT ?",
+                    (f"%{query}%", max(limit * 4, 20)),
+                )
+            ]
+        vector_threshold = 0.18 if lexical_ids else 0.55
+        for row in db.execute("SELECT id, vector FROM kb_chunks"):
+            score = _cosine(query_vector, _read_vector(row["vector"]))
+            if score > vector_threshold:
+                vector_ranks.append((score, row["id"]))
+        vector_ranks.sort(reverse=True)
+
+        scores: dict[int, float] = {}
+        for rank, chunk_id in enumerate(lexical_ids):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + rank + 1)
+        for rank, (_, chunk_id) in enumerate(vector_ranks[:max(limit * 4, 20)]):
+            scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (RRF_K + rank + 1)
+
+        selected = sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:limit]
+        rows = _rows_for_knowledge_ids(db, [chunk_id for chunk_id, _ in selected])
+        return [
+            _knowledge_result(rows[chunk_id], score)
+            for chunk_id, score in selected
+            if chunk_id in rows
+        ]
+
+
+def hybrid_search(query: str, limit: int = 8, source_id: int | None = None) -> list[dict[str, Any]]:
+    """Search personal reading chunks and the built-in catalog knowledge base."""
+    query = query.strip()
+    if not query:
+        return []
+    ensure_index()
+    limit = max(1, min(limit, 30))
+    personal = _hybrid_user_search(query, limit=limit, source_id=source_id)
+    if source_id is not None:
+        return personal
+    knowledge = _knowledge_search(query, limit)
+    return sorted(
+        personal + knowledge,
+        key=lambda item: (-item["score"], 0 if item["kind"] != "catalog" else 1, item["citation"]),
+    )[:limit]
