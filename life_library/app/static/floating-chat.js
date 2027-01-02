@@ -98,7 +98,7 @@ function populateModels(catalog) {
     || available[0];
   modelSelector.replaceChildren(...models.map((model) => {
     const option = new Option(
-      `${modelDisplayLabel(model)}${model.available === false ? "（未配置）" : ""}`,
+      `${modelDisplayLabel(model)}${model.available === false ? "（不可用）" : ""}`,
       model.id,
     );
     option.disabled = model.available === false;

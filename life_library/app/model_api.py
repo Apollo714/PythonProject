@@ -6,6 +6,7 @@ from dataclasses import dataclass
 import json
 import os
 import re
+import time
 from typing import Any
 from urllib.parse import quote, urlparse
 
@@ -30,6 +31,8 @@ DEFAULTS = {
     ),
     "ollama": ("http://127.0.0.1:11434", "qwen2.5:7b", None),
 }
+
+_OLLAMA_PROBE_CACHE: dict[str, tuple[float, bool]] = {}
 
 
 class ModelConfigError(ValueError):
@@ -340,6 +343,33 @@ def _is_available(profile: ProviderConfig) -> bool:
     return bool(os.environ.get(profile.api_key_env, "").strip())
 
 
+def _ollama_reachable(base_url: str) -> bool:
+    now = time.monotonic()
+    cached = _OLLAMA_PROBE_CACHE.get(base_url)
+    if cached and now - cached[0] < 10:
+        return cached[1]
+    hostname = (urlparse(base_url).hostname or "").lower()
+    try:
+        with httpx.Client(
+            timeout=httpx.Timeout(0.8, connect=0.35),
+            trust_env=hostname not in {"127.0.0.1", "localhost", "::1"},
+        ) as client:
+            response = client.get(_join_url(base_url, "/api/tags"))
+            reachable = response.status_code < 500
+    except httpx.HTTPError:
+        reachable = False
+    _OLLAMA_PROBE_CACHE[base_url] = (now, reachable)
+    return reachable
+
+
+def _profile_ready(profile: ProviderConfig, probe_ollama: bool) -> bool:
+    if not _is_available(profile):
+        return False
+    if profile.api == "ollama" and probe_ollama:
+        return _ollama_reachable(profile.base_url)
+    return True
+
+
 def _models_disabled() -> bool:
     if os.environ.get("LIFE_LIBRARY_DEFAULT_MODEL", "").strip():
         return False
@@ -371,15 +401,22 @@ def _default_selection(profiles: list[ProviderConfig], warnings: list[str]) -> s
     return "local"
 
 
-def _effective_default(profiles: list[ProviderConfig], warnings: list[str]) -> str:
+def _effective_default(
+    profiles: list[ProviderConfig],
+    warnings: list[str],
+    *,
+    probe_ollama: bool = True,
+) -> str:
     selected = _default_selection(profiles, warnings)
-    if selected in {"auto", "local"}:
-        return selected
+    if selected == "local":
+        return "local"
+    if selected == "auto":
+        return "auto" if any(_profile_ready(p, probe_ollama) for p in profiles) else "local"
     profile = _profile_by_id(profiles, selected)
-    return selected if profile and _is_available(profile) else "local"
+    return selected if profile and _profile_ready(profile, probe_ollama) else "local"
 
 
-def model_catalog() -> dict[str, Any]:
+def model_catalog(*, probe_ollama: bool = True) -> dict[str, Any]:
     profiles, warnings = _registry()
     models: list[dict[str, Any]] = [
         {
@@ -405,7 +442,7 @@ def model_catalog() -> dict[str, Any]:
             "label": profile.label,
             "api": profile.api,
             "model": profile.model,
-            "available": _is_available(profile),
+            "available": _profile_ready(profile, probe_ollama),
             "kind": "model",
         })
     return {

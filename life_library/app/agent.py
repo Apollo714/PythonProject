@@ -126,9 +126,9 @@ def _recommendation_fallback(question: str, recommendations: list[dict[str, Any]
 
 def _general_fallback() -> str:
     return (
-        "当前处于本地模式，没有连接生成式模型。我仍然可以完成两类事情："
-        "一是检索你保存的阅读卡片和电子书章节；二是根据阅读类别或爱好给出书目建议。"
-        "例如可以说“我的爱好是摄影，推荐几本入门书”。"
+        "当前处于本地模式：没有可用的生成式模型，也没有找到可引用的书库证据。"
+        "请先导入书籍或记录阅读卡片；如果需要普通对话，请在启动服务前配置模型 API Key，"
+        "或启动本机 Ollama 后再试。"
     )
 
 

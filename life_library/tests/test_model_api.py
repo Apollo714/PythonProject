@@ -87,6 +87,17 @@ def test_catalog_lists_custom_profiles_without_exposing_keys(monkeypatch):
     assert "SECRET_MODEL_TOKEN" not in json.dumps(catalog)
 
 
+def test_offline_ollama_is_marked_unavailable_and_falls_back_to_local(monkeypatch):
+    monkeypatch.setenv("LIFE_LIBRARY_DEFAULT_MODEL", "auto")
+    monkeypatch.setattr(model_api, "_ollama_reachable", lambda _base_url: False)
+
+    catalog = model_catalog()
+    ollama = next(item for item in catalog["models"] if item["id"] == "ollama")
+    assert ollama["available"] is False
+    assert catalog["default_model"] == "local"
+    assert model_api.provider_name() == "local"
+
+
 def test_openai_compatible_adapter_sends_chat_completion_request(monkeypatch):
     monkeypatch.setenv("LIFE_LIBRARY_DEFAULT_MODEL", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-key")
