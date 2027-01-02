@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 import json
 import os
 import re
@@ -11,6 +11,8 @@ from typing import Any
 from urllib.parse import quote, urlparse
 
 import httpx
+
+from app.llm_settings import load_settings as load_ui_settings
 
 MODEL_ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 SUPPORTED_APIS = {"openai", "anthropic", "gemini", "ollama"}
@@ -53,6 +55,7 @@ class ProviderConfig:
     temperature: float | None = 0.2
     max_tokens: int = 1024
     extra_headers: tuple[tuple[str, str], ...] = ()
+    api_key_value: str | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True)
@@ -330,6 +333,27 @@ def _registry() -> tuple[list[ProviderConfig], list[str]]:
             profiles.append(custom)
         else:
             profiles[existing] = custom
+    for item in load_ui_settings().get("providers", []):
+        if not isinstance(item, dict):
+            continue
+        try:
+            payload = {
+                key: item.get(key)
+                for key in ("id", "label", "api", "base_url", "model")
+            }
+            payload["api_key_env"] = None
+            custom = replace(
+                _profile(payload),
+                api_key_value=str(item.get("api_key") or "").strip() or None,
+            )
+        except ValueError as error:
+            warnings.append(f"界面模型配置 {item.get('id', '?')} 无效：{error}")
+            continue
+        existing = next((index for index, profile in enumerate(profiles) if profile.id == custom.id), None)
+        if existing is None:
+            profiles.append(custom)
+        else:
+            profiles[existing] = custom
     return profiles, warnings
 
 
@@ -338,6 +362,8 @@ def _is_available(profile: ProviderConfig) -> bool:
         return False
     if not profile.enabled:
         return False
+    if profile.api_key_value:
+        return True
     if profile.api_key_env is None:
         return True
     return bool(os.environ.get(profile.api_key_env, "").strip())
@@ -371,6 +397,8 @@ def _profile_ready(profile: ProviderConfig, probe_ollama: bool) -> bool:
 
 
 def _models_disabled() -> bool:
+    if load_ui_settings().get("default_model"):
+        return False
     if os.environ.get("LIFE_LIBRARY_DEFAULT_MODEL", "").strip():
         return False
     mode = os.environ.get("LIFE_LIBRARY_LLM", "auto").strip().lower()
@@ -382,6 +410,11 @@ def _profile_by_id(profiles: list[ProviderConfig], profile_id: str) -> ProviderC
 
 
 def _default_selection(profiles: list[ProviderConfig], warnings: list[str]) -> str:
+    stored_default = load_ui_settings().get("default_model")
+    if stored_default:
+        normalized = str(stored_default).strip().lower()
+        if normalized in {"auto", "local"} or _profile_by_id(profiles, normalized):
+            return normalized
     explicit = os.environ.get("LIFE_LIBRARY_DEFAULT_MODEL", "").strip().lower()
     if explicit:
         if explicit in {"auto", "local"} or _profile_by_id(profiles, explicit):
@@ -486,6 +519,8 @@ def provider_name(model_id: str | None = None) -> str:
 
 
 def _api_key(profile: ProviderConfig) -> str | None:
+    if profile.api_key_value:
+        return profile.api_key_value
     if profile.api_key_env is None:
         return None
     value = os.environ.get(profile.api_key_env, "").strip()

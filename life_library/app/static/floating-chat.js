@@ -304,4 +304,12 @@ async function initialize() {
   restore();
 }
 
+window.addEventListener("life-library:models-changed", async () => {
+  try {
+    populateModels(await request("/api/ai/models"));
+  } catch {
+    // Keep the previous model list if refreshing fails.
+  }
+});
+
 initialize();

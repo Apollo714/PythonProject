@@ -70,8 +70,10 @@ def test_workspace_serves_reading_assistant_assets(client):
     assert workspace.status_code == 200
     assert 'id="assistant"' in workspace.text
     assert 'id="assistant-model"' in workspace.text
+    assert "/assets/api-settings.js" in workspace.text
     assert "/assets/assistant.css" in workspace.text
     assert client.get("/assets/assistant.css").status_code == 200
+    assert client.get("/assets/api-settings.js").status_code == 200
 
 
 def test_floating_chat_is_available_on_main_pages(client):

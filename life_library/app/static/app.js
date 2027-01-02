@@ -412,6 +412,7 @@ function setupWorkspaceModes() {
 }
 
 setupWorkspaceModes();
+window.addEventListener("life-library:models-changed", loadAssistantStatus);
 
 document.querySelectorAll(".assistant-prompts [data-question]").forEach((button) => {
   button.addEventListener("click", () => {

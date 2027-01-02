@@ -15,6 +15,7 @@ __pycache__/
 *.db-shm
 *.db-wal
 *.log
+llm_settings.json
 
 # Unrelated downloaded archives and projects
 maimemo-export-main.zip

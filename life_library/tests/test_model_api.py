@@ -16,6 +16,7 @@ import app.model_api as model_api
 ENV_NAMES = (
     "LIFE_LIBRARY_DEFAULT_MODEL",
     "LIFE_LIBRARY_MODELS",
+    "LIFE_LIBRARY_LLM_SETTINGS",
     "OPENAI_API_KEY",
     "OPENAI_BASE_URL",
     "OPENAI_MODEL",
@@ -36,9 +37,10 @@ ENV_NAMES = (
 
 
 @pytest.fixture(autouse=True)
-def isolated_model_environment(monkeypatch):
+def isolated_model_environment(monkeypatch, tmp_path):
     for name in ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("LIFE_LIBRARY_LLM_SETTINGS", str(tmp_path / "llm_settings.json"))
     monkeypatch.setenv("LIFE_LIBRARY_LLM", "off")
 
 
@@ -96,6 +98,48 @@ def test_offline_ollama_is_marked_unavailable_and_falls_back_to_local(monkeypatc
     assert ollama["available"] is False
     assert catalog["default_model"] == "local"
     assert model_api.provider_name() == "local"
+
+
+def test_ui_provider_api_persists_key_without_returning_it(client):
+    payload = {
+        "id": "ui-openai",
+        "label": "界面 OpenAI",
+        "api": "openai",
+        "base_url": "https://models.example/v1",
+        "model": "ui-model",
+        "api_key": "ui-secret-key",
+        "make_default": True,
+    }
+    response = client.post("/api/ai/providers", json=payload)
+    assert response.status_code == 200
+    assert "ui-secret-key" not in response.text
+    body = response.json()
+    assert body["provider"]["has_api_key"] is True
+    assert body["default_model"] == "ui-openai"
+    assert any(
+        item["id"] == "ui-openai" and item["available"] is True
+        for item in body["catalog"]["models"]
+    )
+
+    providers = client.get("/api/ai/providers")
+    assert providers.status_code == 200
+    assert "ui-secret-key" not in providers.text
+    assert providers.json()["providers"][0]["has_api_key"] is True
+
+    edited = client.post("/api/ai/providers", json={
+        **payload,
+        "label": "改名后的 OpenAI",
+        "api_key": None,
+        "make_default": False,
+    })
+    assert edited.status_code == 200
+    assert edited.json()["provider"]["label"] == "改名后的 OpenAI"
+    assert edited.json()["provider"]["has_api_key"] is True
+
+    removed = client.delete("/api/ai/providers/ui-openai")
+    assert removed.status_code == 200
+    assert all(item["id"] != "ui-openai" for item in removed.json()["catalog"]["models"])
+    assert removed.json()["default_model"] == "auto"
 
 
 def test_openai_compatible_adapter_sends_chat_completion_request(monkeypatch):

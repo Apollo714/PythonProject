@@ -71,6 +71,8 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 默认 `LIFE_LIBRARY_DEFAULT_MODEL=auto`：按顺序尝试已配置的模型，全部不可用时回退到本地证据整理。工作台和悬浮助手的「调用模型」下拉框可以在每次提问前切换；选择会保存在当前浏览器中。支持 Ollama、OpenAI 兼容接口、Anthropic Messages API 和 Google Gemini API。
 
+也可以直接从页面顶部点击 `API` 打开“导入模型 API”面板。面板支持选择 OpenAI、OpenAI 兼容、DeepSeek、Anthropic、Gemini 或 Ollama，填写配置 ID、显示名称、模型名称、Base URL 和 API Key，并可立即设为默认模型或删除已有配置。通过面板保存的密钥只写入本地 `data/llm_settings.json`，接口只返回是否已保存密钥，不会把密钥回显给浏览器；该文件已被 Git 忽略。
+
 ```powershell
 # 本机 Ollama
 $env:LIFE_LIBRARY_DEFAULT_MODEL = "ollama"
